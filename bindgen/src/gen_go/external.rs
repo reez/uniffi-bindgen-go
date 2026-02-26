@@ -15,7 +15,11 @@ pub struct ExternalCodeType {
 
 impl ExternalCodeType {
     pub fn new(name: String, namespace: String, is_object: bool) -> Self {
-        ExternalCodeType { name, namespace, is_object }
+        ExternalCodeType {
+            name,
+            namespace,
+            is_object,
+        }
     }
 }
 

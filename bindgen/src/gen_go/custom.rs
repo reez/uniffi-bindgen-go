@@ -23,7 +23,7 @@ impl CodeType for CustomCodeType {
     }
 
     fn canonical_name(&self) -> String {
-        format!("Type{}", self.name)
+        self.name.clone()
     }
 
     fn literal(&self, _literal: &Literal, _ci: &ComponentInterface) -> String {

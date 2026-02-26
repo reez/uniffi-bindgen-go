@@ -277,6 +277,16 @@ impl<'config, 'ci> BridgingHeader<'config, 'ci> {
                 )
             };
 
+        let clone_callback =
+            |name: &str, module: &str| -> (String, Option<FfiType>, Vec<FfiArgument>, bool) {
+                (
+                    oracle().cgo_vtable_clone_fn_name(name, module),
+                    Some(FfiType::Handle),
+                    vec![FfiArgument::new("handle", FfiType::Handle)],
+                    false,
+                )
+            };
+
         let obj_callbacks = self
             .ci
             .object_definitions()
@@ -294,6 +304,7 @@ impl<'config, 'ci> BridgingHeader<'config, 'ci> {
             .chain(cbi_callbacks)
             .flat_map(|(module, name, vtable)| {
                 let free = free_callback(name, &module);
+                let clone = clone_callback(name, &module);
                 vtable
                     .into_iter()
                     .map(move |(ffi_cb, _)| {
@@ -304,7 +315,7 @@ impl<'config, 'ci> BridgingHeader<'config, 'ci> {
                             ffi_cb.has_rust_call_status_arg(),
                         )
                     })
-                    .chain([free])
+                    .chain([free, clone])
             })
             .collect()
     }
@@ -479,6 +490,11 @@ impl GoCodeOracle {
     /// Get cgo symbol name for a vtable free function
     fn cgo_vtable_free_fn_name(&self, nm: &str, module_path: &str) -> String {
         format!("{module_path}_cgo_dispatchCallbackInterface{nm}Free")
+    }
+
+    /// Get cgo symbol name for a vtable clone function
+    fn cgo_vtable_clone_fn_name(&self, nm: &str, module_path: &str) -> String {
+        format!("{module_path}_cgo_dispatchCallbackInterface{nm}Clone")
     }
 
     fn ffi_type_label(&self, ffi_type: &FfiType) -> String {
