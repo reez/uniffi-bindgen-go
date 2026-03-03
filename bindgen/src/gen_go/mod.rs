@@ -333,6 +333,66 @@ fn module_path(type_: &impl AsType) -> String {
 pub struct GoCodeOracle;
 
 impl GoCodeOracle {
+    fn map_key_is_go_comparable(&self, key_type: &Type, ci: &ComponentInterface) -> bool {
+        let mut visited_records = HashSet::new();
+        self.type_is_go_comparable(key_type, ci, &mut visited_records)
+    }
+
+    fn type_is_go_comparable(
+        &self,
+        type_: &Type,
+        ci: &ComponentInterface,
+        visited_records: &mut HashSet<String>,
+    ) -> bool {
+        if ci.is_external(type_) {
+            // External types are resolved in other packages; assume they are map-key safe.
+            return true;
+        }
+
+        match type_ {
+            Type::Boolean
+            | Type::Int8
+            | Type::UInt8
+            | Type::Int16
+            | Type::UInt16
+            | Type::Int32
+            | Type::UInt32
+            | Type::Int64
+            | Type::UInt64
+            | Type::Float32
+            | Type::Float64
+            | Type::String
+            | Type::Timestamp
+            | Type::Duration
+            | Type::Enum { .. }
+            | Type::Object { .. }
+            | Type::CallbackInterface { .. } => true,
+            Type::Bytes | Type::Sequence { .. } | Type::Map { .. } => false,
+            Type::Optional { .. } => true,
+            Type::Custom { builtin, .. } => {
+                self.type_is_go_comparable(builtin.as_ref(), ci, visited_records)
+            }
+            Type::Record { name, .. } => {
+                if !visited_records.insert(name.clone()) {
+                    // Break recursive record cycles.
+                    return true;
+                }
+
+                let is_comparable = ci
+                    .get_record_definition(name)
+                    .map(|record| {
+                        record.fields().iter().all(|field| {
+                            self.type_is_go_comparable(&field.as_type(), ci, visited_records)
+                        })
+                    })
+                    .unwrap_or(true);
+
+                visited_records.remove(name);
+                is_comparable
+            }
+        }
+    }
+
     // Map `Type` instances to a `Box<dyn CodeType>` for that type.
     //
     // There is a companion match in `templates/Types.go` which performs a similar function for the

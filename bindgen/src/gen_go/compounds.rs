@@ -80,11 +80,15 @@ impl<'a> MapCodeType<'a> {
 
 impl<'a> CodeType for MapCodeType<'a> {
     fn type_label(&self, ci: &ComponentInterface) -> String {
-        format!(
-            "map[{}]{}",
-            super::GoCodeOracle.find(self.key(), ci).type_label(ci),
-            super::GoCodeOracle.find(self.value(), ci).type_label(ci),
-        )
+        if super::GoCodeOracle.map_key_is_go_comparable(self.key(), ci) {
+            format!(
+                "map[{}]{}",
+                super::GoCodeOracle.find(self.key(), ci).type_label(ci),
+                super::GoCodeOracle.find(self.value(), ci).type_label(ci),
+            )
+        } else {
+            self.canonical_name()
+        }
     }
 
     fn canonical_name(&self) -> String {

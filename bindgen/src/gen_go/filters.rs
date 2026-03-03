@@ -125,6 +125,13 @@ pub fn type_name<'a>(
     Ok(oracle().find(type_, ci).type_label(ci))
 }
 
+pub fn map_key_is_go_comparable<'a>(
+    type_: &Type,
+    ci: &'a ComponentInterface,
+) -> Result<bool, askama::Error> {
+    Ok(oracle().map_key_is_go_comparable(type_, ci))
+}
+
 pub fn canonical_name<'a>(
     type_: &impl AsType,
     ci: &'a ComponentInterface,

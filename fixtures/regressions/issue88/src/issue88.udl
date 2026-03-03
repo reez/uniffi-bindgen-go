@@ -1,0 +1,8 @@
+dictionary KeyWithBytes {
+    bytes key;
+};
+
+namespace issue88 {
+    record<KeyWithBytes, string> echo_record_key_map(record<KeyWithBytes, string> input);
+    record<sequence<u32>, string> echo_sequence_key_map(record<sequence<u32>, string> input);
+};
